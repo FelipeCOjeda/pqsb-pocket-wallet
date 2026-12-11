@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="leather_bg">#1F1914</color>
-    <color name="leather_surface">#2B221C</color>
-    <color name="leather_surface_soft">#382C23</color>
-    <color name="stitch">#C9955B</color>
-    <color name="stitch_dim">#7A5A37</color>
-    <color name="bone">#F1E8D7</color>
-    <color name="bone_muted">#B9AD99</color>
-    <color name="ink">#171210</color>
-    <color name="danger">#C86A5C</color>
-    <color name="ic_launcher_background">#F6D94C</color>
+    <color name="leather_bg">#0B1220</color>
+    <color name="leather_surface">#132B50</color>
+    <color name="leather_surface_soft">#1B3A6B</color>
+    <color name="stitch">#277CE8</color>
+    <color name="stitch_dim">#6FA8DC</color>
+    <color name="bone">#D8E8FF</color>
+    <color name="bone_muted">#9BB8E8</color>
+    <color name="ink">#FFFFFF</color>
+    <color name="danger">#FF6B6B</color>
+    <color name="ic_launcher_background">#1763D5</color>
 </resources>

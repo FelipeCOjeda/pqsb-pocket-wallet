@@ -4,14 +4,14 @@
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:windowBackground">@color/leather_bg</item>
         <item name="colorPrimary">@color/stitch</item>
-        <item name="colorPrimaryDark">@color/leather_bg</item>
+        <item name="colorPrimaryDark">@color/leather_surface</item>
         <item name="colorAccent">@color/stitch</item>
         <item name="android:statusBarColor">@color/leather_bg</item>
         <item name="android:navigationBarColor">@color/leather_bg</item>
         <item name="android:textColorPrimary">@color/bone</item>
         <item name="android:textColorSecondary">@color/bone_muted</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="CarteiraButton" parent="Widget.AppCompat.Button">
@@ -37,7 +37,7 @@
     </style>
 
     <style name="CarteiraTitle">
-        <item name="android:fontFamily">serif</item>
+        <item name="android:fontFamily">sans-serif-condensed</item>
         <item name="android:textColor">@color/bone</item>
         <item name="android:textSize">34sp</item>
     </style>
