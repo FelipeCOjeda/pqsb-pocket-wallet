@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.carteira.wallet.pqsb.PqsbQr
+import com.carteira.wallet.pqsb.PqsbDerivation
 import com.carteira.wallet.pqsb.PqsbScript
 import com.carteira.wallet.pqsb.PqsbSignerClient
 import com.carteira.wallet.pqsb.PqsbSignerConfig
@@ -663,30 +664,12 @@ class MainActivity : AppCompatActivity() {
             AlertDialog.Builder(this)
                 .setTitle("Criar cofre PQSB")
                 .setMessage(
-                    "Isso cria um endereço P2WSH PQSB-segwit de 80 bits, one-time e experimental.\n\n" +
-                        "O cofre não deriva da seed. Guarde um backup cifrado dos segredos e não mova valores grandes para ele.",
+                    "Derive o cofre a partir da seed BIP39 + passphrase usando o padrão pqsb-pocket-v1.\n\n" +
+                        "Ou, se quiser apenas testar, gere um cofre aleatório one-time.",
                 )
                 .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Criar") { _, _ ->
-                    setStatus("Gerando cofre PQSB...")
-                    lifecycleScope.launch {
-                        try {
-                            val vault = withContext(Dispatchers.IO) { PqsbVault.generate(bits = 80) }
-                            withContext(Dispatchers.IO) { PqsbStore.save(this@MainActivity, walletId, vault) }
-                            withContext(Dispatchers.Main) {
-                                setStatus("Cofre PQSB criado.")
-                                renderWallet()
-                                showPqsbInfo(vault, 0L)
-                            }
-                        } catch (error: Exception) {
-                            withContext(Dispatchers.Main) {
-                                val message = error.message ?: "Falha ao criar cofre PQSB."
-                                setStatus(message)
-                                toast(message)
-                            }
-                        }
-                    }
-                }
+                .setNeutralButton("Gerar aleatório") { _, _ -> generateRandomPqsbVault(walletId) }
+                .setPositiveButton("Derivar da seed") { _, _ -> derivePqsbVault(walletId) }
                 .show()
         } else {
             setStatus("Consultando saldo do cofre PQSB...")
@@ -699,6 +682,66 @@ class MainActivity : AppCompatActivity() {
                     btcBalance.text = "$balance sats"
                     setStatus("Cofre PQSB consultado.")
                     showPqsbInfo(existing, balance)
+                }
+            }
+        }
+    }
+
+    private fun derivePqsbVault(walletId: String) {
+        val mnemonic = SeedStore.mnemonic(this, walletId)
+        if (mnemonic.isNullOrBlank()) {
+            toast("Conecte a carteira com a seed antes de derivar.")
+            return
+        }
+        val passphrase = SeedStore.passphrase(this, walletId)
+        promptText("Índice do cofre", "0, 1, 2...") { text ->
+            val index = text.trim().toIntOrNull()
+            if (index == null || index < 0) {
+                toast("Informe um índice inteiro maior ou igual a zero.")
+                return@promptText
+            }
+            setStatus("Derivando cofre PQSB #$index...")
+            lifecycleScope.launch {
+                try {
+                    val vault = withContext(Dispatchers.IO) {
+                        val seed = PqsbDerivation.seed(mnemonic, passphrase)
+                        PqsbDerivation.derive(seed, index, "mainnet")
+                    }
+                    withContext(Dispatchers.IO) {
+                        PqsbStore.save(this@MainActivity, walletId, vault)
+                    }
+                    withContext(Dispatchers.Main) {
+                        setStatus("Cofre PQSB #$index derivado.")
+                        renderWallet()
+                        showPqsbInfo(vault, 0L)
+                    }
+                } catch (error: Exception) {
+                    withContext(Dispatchers.Main) {
+                        val message = error.message ?: "Falha ao derivar cofre PQSB."
+                        setStatus(message)
+                        toast(message)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun generateRandomPqsbVault(walletId: String) {
+        setStatus("Gerando cofre PQSB aleatório...")
+        lifecycleScope.launch {
+            try {
+                val vault = withContext(Dispatchers.IO) { PqsbVault.generate(bits = 80) }
+                withContext(Dispatchers.IO) { PqsbStore.save(this@MainActivity, walletId, vault) }
+                withContext(Dispatchers.Main) {
+                    setStatus("Cofre PQSB aleatório criado.")
+                    renderWallet()
+                    showPqsbInfo(vault, 0L)
+                }
+            } catch (error: Exception) {
+                withContext(Dispatchers.Main) {
+                    val message = error.message ?: "Falha ao criar cofre PQSB."
+                    setStatus(message)
+                    toast(message)
                 }
             }
         }
