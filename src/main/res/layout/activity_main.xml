@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/leather_bg">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:background="@color/leather_bg">
+
+        <LinearLayout
+            android:id="@+id/root"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="PQSB Pocket Wallet"
+                style="@style/CarteiraTitle" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Autocustódia Bitcoin com cofres PQSB."
+                android:textColor="@color/bone_muted"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/statusText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Aguardando carteira."
+                android:textColor="@color/bone_muted"
+                android:textSize="13sp" />
+
+            <LinearLayout
+                android:id="@+id/topRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/walletsButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:singleLine="true"
+                    android:text="Carteiras"
+                    style="@style/CarteiraButton" />
+
+                <Button
+                    android:id="@+id/optionsButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="Opções"
+                    style="@style/CarteiraButton" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/setupPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:orientation="vertical"
+                style="@style/CarteiraCard">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Restaurar ou criar"
+                    style="@style/CarteiraLabel" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Cole 12 ou 24 palavras BIP39. O seed fica cifrado neste aparelho e não é enviado para servidores."
+                    android:textColor="@color/bone_muted"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/mnemonicInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_input"
+                    android:gravity="top"
+                    android:hint="abandon ability ..."
+                    android:importantForAutofill="no"
+                    android:inputType="textMultiLine|textNoSuggestions"
+                    android:minLines="3"
+                    android:textColor="@color/bone"
+                    android:textColorHint="@color/stitch_dim" />
+
+                <EditText
+                    android:id="@+id/passphraseInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_input"
+                    android:hint="Passphrase BIP39 (opcional)"
+                    android:inputType="textPassword"
+                    android:textColor="@color/bone"
+                    android:textColorHint="@color/stitch_dim" />
+
+                <Button
+                    android:id="@+id/connectButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="Conectar carteira"
+                    style="@style/CarteiraButton" />
+
+                <Button
+                    android:id="@+id/cancelAddButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Cancelar"
+                    android:visibility="gone"
+                    style="@style/CarteiraButton" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/walletPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    style="@style/CarteiraCard">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Cofre PQSB"
+                        style="@style/CarteiraLabel" />
+
+                    <TextView
+                        android:id="@+id/vaultAddress"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Nenhum cofre criado ainda."
+                        android:textColor="@color/bone"
+                        android:textSize="15sp"
+                        android:textIsSelectable="true" />
+
+                    <TextView
+                        android:id="@+id/btcBalance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:fontFamily="sans-serif-condensed"
+                        android:text="0 sats"
+                        android:textColor="@color/bone"
+                        android:textSize="28sp" />
+
+                    <TextView
+                        android:id="@+id/vaultStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text=""
+                        android:textColor="@color/stitch"
+                        android:textSize="14sp" />
+
+                    <Button
+                        android:id="@+id/refreshButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Atualizar saldo"
+                        style="@style/CarteiraButton" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical">
+
+                    <Button
+                        android:id="@+id/pqsbButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Criar / abrir cofre PQSB"
+                        style="@style/CarteiraButton" />
+
+                    <Button
+                        android:id="@+id/exportLockButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Exportar backup do cofre"
+                        style="@style/CarteiraButton" />
+
+                    <Button
+                        android:id="@+id/spendButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Enviar transação PQSB"
+                        style="@style/CarteiraButton" />
+
+                    <Button
+                        android:id="@+id/receiveButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Receber Bitcoin"
+                        style="@style/CarteiraButton" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/lockOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/leather_bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="32dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:background="@color/ic_launcher_background"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_notepad_fg" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="PQSB Pocket Wallet"
+            style="@style/CarteiraTitle" />
+
+        <TextView
+            android:id="@+id/lockHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Digite a senha"
+            android:textColor="@color/bone_muted"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/lockPassword"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_input"
+            android:hint="Senha"
+            android:importantForAutofill="no"
+            android:inputType="textPassword"
+            android:textColor="@color/bone"
+            android:textColorHint="@color/stitch_dim" />
+
+        <EditText
+            android:id="@+id/lockConfirm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_input"
+            android:hint="Repita a senha"
+            android:importantForAutofill="no"
+            android:inputType="textPassword"
+            android:textColor="@color/bone"
+            android:textColorHint="@color/stitch_dim"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/lockError"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/danger"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/lockSubmit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Entrar"
+            style="@style/CarteiraButton" />
+
+        <Button
+            android:id="@+id/lockBiometric"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Usar digital"
+            android:visibility="gone"
+            style="@style/CarteiraButton" />
+
+        <TextView
+            android:id="@+id/lockForgot"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:padding="8dp"
+            android:text="Esqueci a senha"
+            android:textColor="@color/bone_muted"
+            android:textSize="13sp" />
+    </LinearLayout>
+</FrameLayout>

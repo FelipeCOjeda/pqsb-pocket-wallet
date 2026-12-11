@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Carteira" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowBackground">@color/leather_bg</item>
+        <item name="colorPrimary">@color/stitch</item>
+        <item name="colorPrimaryDark">@color/leather_bg</item>
+        <item name="colorAccent">@color/stitch</item>
+        <item name="android:statusBarColor">@color/leather_bg</item>
+        <item name="android:navigationBarColor">@color/leather_bg</item>
+        <item name="android:textColorPrimary">@color/bone</item>
+        <item name="android:textColorSecondary">@color/bone_muted</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

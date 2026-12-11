@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- folha -->
+    <path android:fillColor="#FFFFFF" android:pathData="M32,28 L76,28 Q80,28 80,32 L80,80 Q80,84 76,84 L32,84 Q28,84 28,80 L28,32 Q28,28 32,28 Z" />
+    <!-- faixa superior -->
+    <path android:fillColor="#E0B92B" android:pathData="M28,28 L80,28 L80,40 L28,40 Z" />
+    <!-- espiral -->
+    <path android:fillColor="#7A6A3A" android:pathData="M38,24 a2.5,5 0 1,0 0.01,0 Z M54,24 a2.5,5 0 1,0 0.01,0 Z M70,24 a2.5,5 0 1,0 0.01,0 Z" />
+    <!-- linhas de texto -->
+    <path android:fillColor="#B8B2A0" android:pathData="M36,50 L72,50 L72,52.5 L36,52.5 Z M36,60 L72,60 L72,62.5 L36,62.5 Z M36,70 L62,70 L62,72.5 L36,72.5 Z" />
+</vector>
