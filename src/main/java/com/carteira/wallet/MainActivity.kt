@@ -1128,6 +1128,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showPqsbSendDialog(vault: PqsbVault) {
+        AlertDialog.Builder(this)
+            .setTitle("Atenção: envio do saldo inteiro")
+            .setMessage(
+                "O gasto PQSB envia TODO o saldo do cofre selecionado, " +
+                    "descontando apenas a taxa de mineração. O destino recebe " +
+                    "o valor total do UTXO menos a taxa.",
+            )
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Continuar") { _, _ ->
+                promptPqsbSendDestination(vault)
+            }
+            .show()
+    }
+
+    private fun promptPqsbSendDestination(vault: PqsbVault) {
         promptText("Destino", "Endereço Bitcoin de destino") { destination ->
             val normalized = destination.trim()
             if (normalized.isBlank()) {
