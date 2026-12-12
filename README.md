@@ -11,6 +11,12 @@ Payments, Signy and other unrelated features.
 
 Experimental. Do not store meaningful funds in a PQSB locker yet.
 
+## Disclaimer
+
+Este projeto é experimental, não auditado e fornecido sem garantias. Leia o
+aviso completo em [DISCLAIMER.md](DISCLAIMER.md). Não use para valores
+significativos.
+
 ## Current scope
 
 - BIP39 seed and optional passphrase.
