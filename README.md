@@ -1,5 +1,13 @@
 # PQSB Pocket Wallet
 
+> ⚠️ **AVISO IMPORTANTE — ISENÇÃO DE RESPONSABILIDADE**
+>
+> Este projeto é **experimental, não auditado e fornecido sem garantias**.
+> Não use para guardar valores significativos. A perda de chaves, passphrase ou
+> backups pode tornar os fundos **permanentemente inacessíveis**.
+>
+> Leia o termo completo em [DISCLAIMER.md](DISCLAIMER.md).
+
 Experimental Android Bitcoin wallet focused on PQSB lockers, self-custody,
 deterministic recovery, and offline signing.
 
@@ -10,12 +18,6 @@ Payments, Signy and other unrelated features.
 ## Status
 
 Experimental. Do not store meaningful funds in a PQSB locker yet.
-
-## Disclaimer
-
-Este projeto é experimental, não auditado e fornecido sem garantias. Leia o
-aviso completo em [DISCLAIMER.md](DISCLAIMER.md). Não use para valores
-significativos.
 
 ## Current scope
 
