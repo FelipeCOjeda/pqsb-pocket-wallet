@@ -13,10 +13,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Armazenamento cifrado do cofre PQSB. O vault e one-time e nao deriva da
- * seed BIP39, por isso merece armazenamento proprio e backup explicito.
+ * Armazenamento cifrado dos cofres PQSB.
+ *
+ * Cada carteira BIP39 pode ter vários cofres derivados. Os segredos de cada
+ * cofre ficam cifrados com AES-GCM no Android Keystore.
  */
 object PqsbStore {
+    data class VaultEntry(
+        val index: Int,
+        val vault: PqsbVault,
+        val spentTxid: String?,
+    )
+
     private const val PREFS = "carteira_pqsb"
     private const val KEYSTORE = "AndroidKeyStore"
     private const val KEY_ALIAS = "carteira_pqsb_key"
@@ -63,49 +71,97 @@ object PqsbStore {
         String(cipher.doFinal(data, IV_BYTES, data.size - IV_BYTES), Charsets.UTF_8)
     }.getOrNull()
 
-    private fun keyFor(walletId: String) = "vault_$walletId"
-    private fun spentKeyFor(walletId: String) = "spent_$walletId"
+    private fun listKeyFor(walletId: String) = "vaults_$walletId"
+    private fun legacyKeyFor(walletId: String) = "vault_$walletId"
 
-    fun save(context: Context, walletId: String, vault: PqsbVault) {
-        val json = JSONObject()
-            .put("scalars", JSONArray(vault.scalars.map { it.toString(16).padStart(64, '0') }))
-            .put("key", vault.key.toString(16).padStart(64, '0'))
-            .put("limits", JSONArray(vault.limits))
-            .put("pins", vault.pins)
-        prefs(context).edit()
-            .putString(keyFor(walletId), encrypt(json.toString()))
-            .remove(spentKeyFor(walletId))
+    private fun migrateLegacy(walletId: String, p: android.content.SharedPreferences) {
+        val encoded = p.getString(legacyKeyFor(walletId), null) ?: return
+        val plain = decrypt(encoded) ?: return
+        val json = JSONObject(plain)
+        val entry = JSONObject()
+            .put("index", 0)
+            .put("scalars", json.getJSONArray("scalars"))
+            .put("key", json.getString("key"))
+            .put("limits", json.getJSONArray("limits"))
+            .put("pins", json.getInt("pins"))
+            .put("spent_by", JSONObject.NULL)
+        p.edit()
+            .putString(listKeyFor(walletId), encrypt(JSONArray().put(entry).toString()))
+            .remove(legacyKeyFor(walletId))
             .commit()
     }
 
-    fun load(context: Context, walletId: String): PqsbVault? {
-        val encoded = prefs(context).getString(keyFor(walletId), null) ?: return null
-        val plain = decrypt(encoded) ?: return null
-        val json = JSONObject(plain)
-        val scalars = (0 until json.getJSONArray("scalars").length()).map {
-            json.getJSONArray("scalars").getString(it)
-        }
-        return PqsbVault.fromParts(
-            scalarHex = scalars,
-            keyHex = json.getString("key"),
-            limits = (0 until json.getJSONArray("limits").length()).map {
-                json.getJSONArray("limits").getInt(it)
-            },
-            pins = json.getInt("pins"),
-        )
+    fun list(context: Context, walletId: String): List<VaultEntry> {
+        val p = prefs(context)
+        migrateLegacy(walletId, p)
+        val encoded = p.getString(listKeyFor(walletId), null) ?: return emptyList()
+        val plain = decrypt(encoded) ?: return emptyList()
+        val array = JSONArray(plain)
+        return (0 until array.length()).map { i ->
+            val json = array.getJSONObject(i)
+            val scalars = (0 until json.getJSONArray("scalars").length()).map {
+                json.getJSONArray("scalars").getString(it)
+            }
+            VaultEntry(
+                index = json.getInt("index"),
+                vault = PqsbVault.fromParts(
+                    scalarHex = scalars,
+                    keyHex = json.getString("key"),
+                    limits = (0 until json.getJSONArray("limits").length()).map {
+                        json.getJSONArray("limits").getInt(it)
+                    },
+                    pins = json.getInt("pins"),
+                ),
+                spentTxid = if (json.isNull("spent_by")) null else json.optString("spent_by"),
+            )
+        }.sortedBy { it.index }
     }
 
-    fun spentTxid(context: Context, walletId: String): String? =
-        prefs(context).getString(spentKeyFor(walletId), null)
+    fun load(context: Context, walletId: String, index: Int): VaultEntry? =
+        list(context, walletId).firstOrNull { it.index == index }
 
-    fun markSpent(context: Context, walletId: String, txid: String) {
-        prefs(context).edit().putString(spentKeyFor(walletId), txid).commit()
+    fun save(context: Context, walletId: String, index: Int, vault: PqsbVault) {
+        val entries = list(context, walletId).filter { it.index != index }.toMutableList()
+        entries += VaultEntry(index, vault, null)
+        write(context, walletId, entries)
+    }
+
+    fun markSpent(context: Context, walletId: String, index: Int, txid: String) {
+        val entries = list(context, walletId).map {
+            if (it.index == index) it.copy(spentTxid = txid) else it
+        }
+        write(context, walletId, entries)
+    }
+
+    fun remove(context: Context, walletId: String, index: Int) {
+        write(context, walletId, list(context, walletId).filter { it.index != index })
     }
 
     fun clear(context: Context, walletId: String) {
         prefs(context).edit()
-            .remove(keyFor(walletId))
-            .remove(spentKeyFor(walletId))
+            .remove(listKeyFor(walletId))
+            .remove(legacyKeyFor(walletId))
             .commit()
+    }
+
+    fun nextIndex(context: Context, walletId: String): Int {
+        val indexes = list(context, walletId).map { it.index }
+        return (0..Int.MAX_VALUE).firstOrNull { it !in indexes } ?: indexes.size
+    }
+
+    private fun write(context: Context, walletId: String, entries: List<VaultEntry>) {
+        val array = JSONArray()
+        entries.sortedBy { it.index }.forEach { entry ->
+            array.put(
+                JSONObject()
+                    .put("index", entry.index)
+                    .put("scalars", JSONArray(entry.vault.scalars.map { it.toString(16).padStart(64, '0') }))
+                    .put("key", entry.vault.key.toString(16).padStart(64, '0'))
+                    .put("limits", JSONArray(entry.vault.limits))
+                    .put("pins", entry.vault.pins)
+                    .put("spent_by", entry.spentTxid ?: JSONObject.NULL),
+            )
+        }
+        prefs(context).edit().putString(listKeyFor(walletId), encrypt(array.toString())).commit()
     }
 }

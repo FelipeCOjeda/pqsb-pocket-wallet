@@ -47,7 +47,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var passphraseInput: EditText
     private lateinit var connectButton: Button
     private lateinit var btcBalance: TextView
-    private lateinit var vaultAddress: TextView
     private lateinit var vaultStatus: TextView
     private lateinit var statusText: TextView
     private lateinit var walletsButton: Button
@@ -96,7 +95,6 @@ class MainActivity : AppCompatActivity() {
         passphraseInput = findViewById(R.id.passphraseInput)
         connectButton = findViewById(R.id.connectButton)
         btcBalance = findViewById(R.id.btcBalance)
-        vaultAddress = findViewById(R.id.vaultAddress)
         vaultStatus = findViewById(R.id.vaultStatus)
         statusText = findViewById(R.id.statusText)
         walletsButton = findViewById(R.id.walletsButton)
@@ -116,16 +114,13 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.refreshButton).setOnClickListener { refreshWallet() }
         pqsbButton.setOnClickListener { showPqsbDialog() }
         exportLockButton.setOnClickListener {
-            val vault = currentVaultOrNull()
-            if (vault == null) showPqsbDialog() else showExportLockDialog(vault)
+            chooseVault("Exportar backup do cofre") { showExportLockDialog(it.vault) }
         }
         spendButton.setOnClickListener {
-            val vault = currentVaultOrNull()
-            if (vault == null) showPqsbDialog() else showPqsbSendDialog(vault)
+            chooseVault("Enviar transação PQSB") { showPqsbSendDialog(it.vault) }
         }
         receiveButton.setOnClickListener {
-            val vault = currentVaultOrNull()
-            if (vault == null) showPqsbDialog() else showReceiveDialog(vault)
+            chooseVault("Receber Bitcoin") { showReceiveDialog(it.vault) }
         }
 
         setupLockUi()
@@ -271,7 +266,6 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     setupPanel.visibility = View.VISIBLE
                     walletPanel.visibility = View.GONE
-                    vaultAddress.text = "Nenhum cofre criado ainda."
                     btcBalance.text = "0 sats"
                     vaultStatus.text = ""
                     setStatus("Nenhuma carteira salva.")
@@ -503,7 +497,7 @@ class MainActivity : AppCompatActivity() {
             append("Nome: ${entry.name}\n")
             if (mnemonic != null) append("ID da carteira: ${SeedStore.walletId(mnemonic)}\n")
             append("Carteiras salvas neste aparelho: ${SeedStore.list(this@MainActivity).size}\n")
-            append("Cofre PQSB: ${if (PqsbStore.load(this@MainActivity, entry.id) != null) "criado" else "ainda não criado"}")
+            append("Cofres PQSB derivados: ${PqsbStore.list(this@MainActivity, entry.id).size}")
         }
         AlertDialog.Builder(this).setTitle("Detalhes").setMessage(message).setPositiveButton("OK", null).show()
     }
@@ -602,9 +596,26 @@ class MainActivity : AppCompatActivity() {
 
     private fun activeWalletId(): String? = SeedStore.activeId(this)
 
-    private fun currentVaultOrNull(): PqsbVault? {
-        val id = activeWalletId() ?: return null
-        return PqsbStore.load(this, id)
+    private fun activeVaults(): List<PqsbStore.VaultEntry> {
+        val id = activeWalletId() ?: return emptyList()
+        return PqsbStore.list(this, id)
+    }
+
+    private fun chooseVault(title: String, callback: (PqsbStore.VaultEntry) -> Unit) {
+        val entries = activeVaults()
+        if (entries.isEmpty()) {
+            showPqsbDialog()
+            return
+        }
+        if (entries.size == 1) {
+            callback(entries.first())
+            return
+        }
+        val labels = entries.map { "#${it.index} · ${it.vault.address.take(24)}…" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setItems(labels) { _, i -> callback(entries[i]) }
+            .show()
     }
 
     private fun renderWallet() {
@@ -616,32 +627,28 @@ class MainActivity : AppCompatActivity() {
         }
 
         val entry = SeedStore.list(this).firstOrNull { it.id == id }
-        val vault = PqsbStore.load(this, id)
-        if (vault == null) {
-            vaultAddress.text = "Nenhum cofre criado ainda."
+        val entries = activeVaults()
+        if (entries.isEmpty()) {
             btcBalance.text = "0 sats"
-            vaultStatus.text = ""
+            vaultStatus.text = "Nenhum cofre derivado"
             setStatus("Carteira ativa: ${entry?.name ?: "—"}")
             return
         }
 
-        vaultAddress.text = vault.address
         btcBalance.text = "…"
-        val spent = PqsbStore.spentTxid(this, id)
-        vaultStatus.text = if (spent == null) {
-            "Status: não gasto · ${vault.script.size} bytes"
-        } else {
-            "Status: gasto em ${spent.take(18)}…"
-        }
-        setStatus("Consultando saldo do cofre...")
+        vaultStatus.text = "${entries.size} cofre(s) derivado(s)"
+        setStatus("Somando saldos dos cofres...")
         lifecycleScope.launch {
-            val balance = withContext(Dispatchers.IO) {
-                runCatching { MempoolClient.addressUtxos(vault.address).sumOf { it.valueSats } }
-                    .getOrDefault(0L)
+            val total = withContext(Dispatchers.IO) {
+                entries.sumOf { entry ->
+                    runCatching {
+                        MempoolClient.addressUtxos(entry.vault.address).sumOf { it.valueSats }
+                    }.getOrDefault(0L)
+                }
             }
             withContext(Dispatchers.Main) {
-                btcBalance.text = "$balance sats"
-                setStatus("Cofre PQSB atualizado.")
+                btcBalance.text = "$total sats"
+                setStatus("Saldo PQSB atualizado.")
             }
         }
     }
@@ -659,8 +666,8 @@ class MainActivity : AppCompatActivity() {
             toast("Conecte uma carteira antes de usar o cofre PQSB.")
             return
         }
-        val existing = PqsbStore.load(this, walletId)
-        if (existing == null) {
+        val entries = activeVaults()
+        if (entries.isEmpty()) {
             AlertDialog.Builder(this)
                 .setTitle("Criar cofre PQSB")
                 .setMessage(
@@ -672,18 +679,19 @@ class MainActivity : AppCompatActivity() {
                 .setPositiveButton("Derivar da seed") { _, _ -> derivePqsbVault(walletId) }
                 .show()
         } else {
-            setStatus("Consultando saldo do cofre PQSB...")
-            lifecycleScope.launch {
-                val balance = withContext(Dispatchers.IO) {
-                    runCatching { MempoolClient.addressUtxos(existing.address).sumOf { it.valueSats } }
-                        .getOrDefault(0L)
+            val labels = entries.map { "#${it.index} · ${it.vault.address}" }.toMutableList()
+            labels += "Derivar novo cofre"
+            labels += "Gerar cofre aleatório"
+            AlertDialog.Builder(this)
+                .setTitle("Cofres PQSB")
+                .setItems(labels.toTypedArray()) { _, i ->
+                    when {
+                        i < entries.size -> showPqsbInfo(entries[i])
+                        i == entries.size -> derivePqsbVault(walletId)
+                        else -> generateRandomPqsbVault(walletId)
+                    }
                 }
-                withContext(Dispatchers.Main) {
-                    btcBalance.text = "$balance sats"
-                    setStatus("Cofre PQSB consultado.")
-                    showPqsbInfo(existing, balance)
-                }
-            }
+                .show()
         }
     }
 
@@ -694,8 +702,10 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val passphrase = SeedStore.passphrase(this, walletId)
-        promptText("Índice do cofre", "0, 1, 2...") { text ->
-            val index = text.trim().toIntOrNull()
+        val next = PqsbStore.nextIndex(this, walletId)
+        promptText("Índice do cofre", "ex.: $next (vazio = próximo)") { text ->
+            val raw = text.trim()
+            val index = if (raw.isEmpty()) next else raw.toIntOrNull()
             if (index == null || index < 0) {
                 toast("Informe um índice inteiro maior ou igual a zero.")
                 return@promptText
@@ -708,12 +718,12 @@ class MainActivity : AppCompatActivity() {
                         PqsbDerivation.derive(seed, index, "mainnet")
                     }
                     withContext(Dispatchers.IO) {
-                        PqsbStore.save(this@MainActivity, walletId, vault)
+                        PqsbStore.save(this@MainActivity, walletId, index, vault)
                     }
                     withContext(Dispatchers.Main) {
                         setStatus("Cofre PQSB #$index derivado.")
                         renderWallet()
-                        showPqsbInfo(vault, 0L)
+                        showPqsbInfo(PqsbStore.VaultEntry(index, vault, null))
                     }
                 } catch (error: Exception) {
                     withContext(Dispatchers.Main) {
@@ -727,15 +737,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun generateRandomPqsbVault(walletId: String) {
-        setStatus("Gerando cofre PQSB aleatório...")
+        val index = PqsbStore.nextIndex(this, walletId)
+        setStatus("Gerando cofre PQSB aleatório #$index...")
         lifecycleScope.launch {
             try {
                 val vault = withContext(Dispatchers.IO) { PqsbVault.generate(bits = 80) }
-                withContext(Dispatchers.IO) { PqsbStore.save(this@MainActivity, walletId, vault) }
+                withContext(Dispatchers.IO) { PqsbStore.save(this@MainActivity, walletId, index, vault) }
                 withContext(Dispatchers.Main) {
-                    setStatus("Cofre PQSB aleatório criado.")
+                    setStatus("Cofre PQSB aleatório #$index criado.")
                     renderWallet()
-                    showPqsbInfo(vault, 0L)
+                    showPqsbInfo(PqsbStore.VaultEntry(index, vault, null))
                 }
             } catch (error: Exception) {
                 withContext(Dispatchers.Main) {
@@ -747,29 +758,46 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showPqsbInfo(vault: PqsbVault, balanceSats: Long) {
-        val spent = PqsbStore.spentTxid(this, activeWalletId().orEmpty())
-        val spentText = if (spent == null) "não gasto" else "gasto em ${spent.take(18)}…"
+    private fun showPqsbInfo(entry: PqsbStore.VaultEntry) {
+        setStatus("Consultando saldo do cofre #${entry.index}...")
+        lifecycleScope.launch {
+            val balance = withContext(Dispatchers.IO) {
+                runCatching { MempoolClient.addressUtxos(entry.vault.address).sumOf { it.valueSats } }
+                    .getOrDefault(0L)
+            }
+            withContext(Dispatchers.Main) {
+                showPqsbInfo(entry, balance)
+            }
+        }
+    }
+
+    private fun showPqsbInfo(entry: PqsbStore.VaultEntry, balanceSats: Long) {
+        val spentText = entry.spentTxid?.let { "gasto em ${it.take(18)}…" } ?: "não gasto"
         val signerConfigured = PqsbSignerStore.load(this) != null
         val actions = mutableListOf<Pair<String, () -> Unit>>()
-        actions += "Copiar endereço" to { copyToClipboard(vault.address) }
-        actions += "Receber Bitcoin" to { showReceiveDialog(vault) }
-        actions += "Enviar transação PQSB (QR, arquivo ou IA)" to { showPqsbSendDialog(vault) }
+        actions += "Copiar endereço" to { copyToClipboard(entry.vault.address) }
+        actions += "Receber Bitcoin" to { showReceiveDialog(entry.vault) }
+        actions += "Enviar transação PQSB (QR, arquivo ou IA)" to { showPqsbSendDialog(entry.vault) }
         actions += "Assinar e transmitir via PQSB Signer" to {
             if (signerConfigured) {
-                startPqsbSignerSpend(vault)
+                startPqsbSignerSpend(entry.index, entry.vault)
             } else {
                 toast("Configure o PQSB Signer antes de usar esta opção.")
                 showPqsbSignerSettingsDialog()
             }
         }
-        actions += "Exportar backup do cofre" to { showExportLockDialog(vault) }
+        actions += "Exportar backup do cofre" to { showExportLockDialog(entry.vault) }
+        actions += "Remover este cofre do aparelho" to {
+            PqsbStore.remove(this, activeWalletId().orEmpty(), entry.index)
+            renderWallet()
+            toast("Cofre #${entry.index} removido deste aparelho.")
+        }
 
         showActionDialog(
-            "Cofre PQSB",
-            "Endereço:\n${vault.address}\n\n" +
+            "Cofre PQSB #${entry.index}",
+            "Endereço:\n${entry.vault.address}\n\n" +
                 "Saldo neste endereço: $balanceSats sats\n" +
-                "Script: ${vault.script.size} bytes · ${PqsbScript.countOps(vault.script)} operações\n" +
+                "Script: ${entry.vault.script.size} bytes · ${PqsbScript.countOps(entry.vault.script)} operações\n" +
                 "Status: $spentText\n" +
                 "PQSB Signer: ${if (signerConfigured) "configurado" else "não configurado"}\n\n" +
                 "Aviso: cofre one-time. O lock.json contém os segredos de gasto; não compartilhe.",
@@ -845,9 +873,9 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun startPqsbSignerSpend(vault: PqsbVault) {
+    private fun startPqsbSignerSpend(index: Int, vault: PqsbVault) {
         val walletId = activeWalletId() ?: return
-        if (PqsbStore.spentTxid(this, walletId) != null) {
+        if (PqsbStore.load(this, walletId, index)?.spentTxid != null) {
             toast("Este cofre já foi marcado como gasto neste aparelho.")
             return
         }
@@ -869,7 +897,7 @@ class MainActivity : AppCompatActivity() {
                         toast("O cofre PQSB ainda não tem UTXO para gastar.")
                         return@withContext
                     }
-                    promptPqsbSignerDestination(vault, config, utxo)
+                    promptPqsbSignerDestination(index, vault, config, utxo)
                 }
             } catch (error: Exception) {
                 withContext(Dispatchers.Main) {
@@ -882,6 +910,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun promptPqsbSignerDestination(
+        index: Int,
         vault: PqsbVault,
         config: PqsbSignerConfig,
         utxo: MempoolClient.UtxoInfo,
@@ -892,11 +921,12 @@ class MainActivity : AppCompatActivity() {
                 toast("Informe um endereço Bitcoin válido.")
                 return@promptText
             }
-            promptPqsbSignerFee(vault, config, utxo, normalized)
+            promptPqsbSignerFee(index, vault, config, utxo, normalized)
         }
     }
 
     private fun promptPqsbSignerFee(
+        index: Int,
         vault: PqsbVault,
         config: PqsbSignerConfig,
         utxo: MempoolClient.UtxoInfo,
@@ -924,13 +954,14 @@ class MainActivity : AppCompatActivity() {
                     toast("A taxa precisa ser menor que o valor do UTXO.")
                     return@setPositiveButton
                 }
-                confirmPqsbSignerSpend(vault, config, utxo, destination, feeSats)
+                confirmPqsbSignerSpend(index, vault, config, utxo, destination, feeSats)
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
 
     private fun confirmPqsbSignerSpend(
+        index: Int,
         vault: PqsbVault,
         config: PqsbSignerConfig,
         utxo: MempoolClient.UtxoInfo,
@@ -950,12 +981,13 @@ class MainActivity : AppCompatActivity() {
             )
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("Assinar e transmitir") { _, _ ->
-                executePqsbSignerSpend(vault, config, utxo, destination, feeSats)
+                executePqsbSignerSpend(index, vault, config, utxo, destination, feeSats)
             }
             .show()
     }
 
     private fun executePqsbSignerSpend(
+        index: Int,
         vault: PqsbVault,
         config: PqsbSignerConfig,
         utxo: MempoolClient.UtxoInfo,
@@ -963,7 +995,7 @@ class MainActivity : AppCompatActivity() {
         feeSats: Long,
     ) {
         val walletId = activeWalletId() ?: return
-        val vaultId = "pqsb_${walletId.take(24)}"
+        val vaultId = "pqsb_${walletId.take(24)}_$index"
         val outpoint = "${utxo.txid}:${utxo.vout}"
         setStatus("Enviando lock para o PQSB Signer...")
         lifecycleScope.launch {
@@ -985,7 +1017,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
                 withContext(Dispatchers.IO) {
-                    PqsbStore.markSpent(this@MainActivity, walletId, txid)
+                    PqsbStore.markSpent(this@MainActivity, walletId, index, txid)
                 }
                 withContext(Dispatchers.Main) {
                     setStatus("Cofre PQSB gasto: ${txid.take(18)}…")

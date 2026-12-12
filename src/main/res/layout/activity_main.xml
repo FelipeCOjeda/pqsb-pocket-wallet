@@ -155,16 +155,6 @@
                         android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/vaultAddress"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Nenhum cofre criado ainda."
-                        android:textColor="@color/ink"
-                        android:textSize="15sp"
-                        android:textIsSelectable="true" />
-
-                    <TextView
                         android:id="@+id/btcBalance"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
