@@ -173,13 +173,29 @@
                         android:textColor="@color/ink"
                         android:textSize="14sp" />
 
-                    <Button
-                        android:id="@+id/refreshButton"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="Atualizar saldo"
-                        style="@style/CarteiraButton" />
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/receiveButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Receber"
+                            style="@style/CarteiraButton" />
+
+                        <Button
+                            android:id="@+id/spendButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text="Enviar"
+                            style="@style/CarteiraButton" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
@@ -203,21 +219,6 @@
                         android:text="Exportar backup do cofre"
                         style="@style/CarteiraButton" />
 
-                    <Button
-                        android:id="@+id/spendButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Enviar transação PQSB"
-                        style="@style/CarteiraButton" />
-
-                    <Button
-                        android:id="@+id/receiveButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Receber Bitcoin"
-                        style="@style/CarteiraButton" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

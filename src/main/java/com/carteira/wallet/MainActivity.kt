@@ -32,6 +32,8 @@ import com.carteira.wallet.pqsb.PqsbSignerStore
 import com.carteira.wallet.pqsb.PqsbStore
 import com.carteira.wallet.pqsb.PqsbVault
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -83,6 +85,13 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (AppLock.isSet(this) && !AppLock.shouldLock(this) && lockOverlay.visibility != View.VISIBLE) {
+            refreshWallet()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         AppSettings.applyTheme(this)
         super.onCreate(savedInstanceState)
@@ -111,7 +120,6 @@ class MainActivity : AppCompatActivity() {
         connectButton.setOnClickListener {
             connectWallet(mnemonicInput.text.toString(), passphraseInput.text.toString())
         }
-        findViewById<Button>(R.id.refreshButton).setOnClickListener { refreshWallet() }
         pqsbButton.setOnClickListener { showPqsbDialog() }
         exportLockButton.setOnClickListener {
             chooseVault("Exportar backup do cofre") { showExportLockDialog(it.vault) }
@@ -124,6 +132,21 @@ class MainActivity : AppCompatActivity() {
         }
 
         setupLockUi()
+        startAutoRefresh()
+    }
+
+    private fun startAutoRefresh() {
+        lifecycleScope.launch {
+            while (isActive) {
+                delay(60_000L)
+                if (AppLock.isSet(this@MainActivity) &&
+                    !AppLock.shouldLock(this@MainActivity) &&
+                    lockOverlay.visibility != View.VISIBLE
+                ) {
+                    refreshWallet()
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------- carteiras
@@ -465,10 +488,6 @@ class MainActivity : AppCompatActivity() {
             items += "Esquecer esta carteira" to { confirmRemoveWallet(entry) }
         } else {
             items += "Adicionar carteira" to { startAddWallet() }
-        }
-
-        items += "Tema: ${if (AppSettings.isLight(this)) "claro" else "escuro"} — mudar para ${if (AppSettings.isLight(this)) "escuro" else "claro"}" to {
-            AppSettings.setLight(this, !AppSettings.isLight(this))
         }
 
         val signerConfigured = PqsbSignerStore.load(this) != null
