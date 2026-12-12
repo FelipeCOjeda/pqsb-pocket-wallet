@@ -1,0 +1,36 @@
+PQSB Pocket Wallet - Notas do projeto
+====================================
+
+Data: 2026-12-12
+
+Estado atual
+------------
+
+- Fork focado apenas no PQSB, mantendo o visual azul/escuro.
+- Pacote separado da Confidential Wallet: com.ojeda.pqsb.
+- Release atual no GitHub: v0.2.0-experimental.
+
+Funcionalidades
+---------------
+
+- Seed BIP39 de 12/24 palavras + passphrase.
+- Derivação determinística PQSB:
+  pqsb-pocket-v1/mainnet/80/<indice>.
+- Múltiplos cofres derivados da mesma seed.
+- Card com saldo agregado de todos os cofres derivados.
+- Botões Receber e Enviar dentro do card.
+- Atualização automática do saldo ao abrir, voltar, trocar de carteira e a cada 60 segundos.
+- Endereço só aparece no fluxo de Receber.
+- Ícone de cofre/escudo azul.
+- Backup de lock.json e exportação de transação por QR, arquivo e pacote para IA.
+- Integração com PQSB Signer self-hosted.
+- Aviso legal e isenção de responsabilidade em DISCLAIMER.md.
+
+Pendências importantes
+----------------------
+
+- Comparar derivação com o APK original usando vetores de teste.
+- Validar recuperação real dos fundos.
+- Validar integração PSBT.
+- Auditoria independente de segurança.
+- Não usar com valores significativos.
