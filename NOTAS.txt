@@ -1,7 +1,7 @@
 PQSB Pocket Wallet - Notas do projeto
 ====================================
 
-Data: 2026-12-12
+Data: 2026-12-13
 
 Estado atual
 ------------
@@ -20,6 +20,7 @@ Funcionalidades
 - Card com saldo agregado de todos os cofres derivados.
 - Botões Receber e Enviar dentro do card.
 - Atualização automática do saldo ao abrir, voltar, trocar de carteira e a cada 60 segundos.
+- Aviso antes do envio informando que o saldo inteiro do cofre é gasto.
 - Endereço só aparece no fluxo de Receber.
 - Ícone de cofre/escudo azul.
 - Backup de lock.json e exportação de transação por QR, arquivo e pacote para IA.
@@ -34,3 +35,4 @@ Pendências importantes
 - Validar integração PSBT.
 - Auditoria independente de segurança.
 - Não usar com valores significativos.
+- Atualizar o APK da release a cada mudança relevante.
